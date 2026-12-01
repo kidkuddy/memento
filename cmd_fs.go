@@ -114,6 +114,7 @@ func fsWrite(args []string) {
 	store := ensureStore()
 	unlock := lockStore(store)
 	defer unlock()
+	flushPending(store) // writes batched by MEMENTO_COMMIT_EVERY go first: this command changes the tree
 	p := requireNS(store, name)
 	dst := safePath(p, rel)
 	if st, err := os.Stat(dst); err == nil && st.IsDir() {
@@ -210,6 +211,7 @@ func fsRm(args []string) {
 	store := ensureStore()
 	unlock := lockStore(store)
 	defer unlock()
+	flushPending(store) // writes batched by MEMENTO_COMMIT_EVERY go first: this command changes the tree
 	p := requireNS(store, name)
 	tgt := safePath(p, rel)
 	if tgt == filepath.Join(p, "files") {
@@ -243,6 +245,7 @@ func fsMv(args []string) {
 	store := ensureStore()
 	unlock := lockStore(store)
 	defer unlock()
+	flushPending(store) // writes batched by MEMENTO_COMMIT_EVERY go first: this command changes the tree
 	p := requireNS(store, name)
 	src := safePath(p, srcRel)
 	dst := safePath(p, dstRel)
@@ -273,6 +276,7 @@ func fsMkdir(args []string) {
 	store := ensureStore()
 	unlock := lockStore(store)
 	defer unlock()
+	flushPending(store) // writes batched by MEMENTO_COMMIT_EVERY go first: this command changes the tree
 	p := requireNS(store, name)
 	dst := safePath(p, rel)
 	if err := os.MkdirAll(dst, 0o755); err != nil {

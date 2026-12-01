@@ -80,6 +80,10 @@ func main() {
 		if !helpFor("sync", rest) {
 			cmdSync(rest)
 		}
+	case "commit":
+		if !helpFor("commit", rest) {
+			cmdCommit(rest)
+		}
 	case "status":
 		if !helpFor("status", rest) {
 			cmdStatus(rest)
