@@ -25,8 +25,9 @@ Environment overrides (mainly for tests): MEMENTO_STORE, MEMENTO_REMOTE.`,
 	"sync": `memento sync
 
 Pull from origin, validate, push. Never creates fresh work — every write
-already committed itself. What it does, in order:
+already committed itself, or was batched (MEMENTO_COMMIT_EVERY). In order:
 
+  0. commit writes batched by MEMENTO_COMMIT_EVERY, with their messages
   1. recovery commit: any uncommitted store changes (crash between a write
      and its commit, or manual edits) are committed as data(<ns>): recover
   2. pull (merge). Conflict -> merge aborted, tree left clean, local commits
@@ -37,6 +38,18 @@ already committed itself. What it does, in order:
 
 Failures are recorded — 'memento status' is the single place to look.
 A launchd job normally runs this periodically; run it by hand to sync now.`,
+
+	"commit": `memento commit
+
+Commit, now, the writes MEMENTO_COMMIT_EVERY deferred. Without that setting
+every write commits itself and there is nothing to do.
+
+MEMENTO_COMMIT_EVERY=<duration> (e.g. 10s) batches commits for callers that
+write in bursts: each write still saves db.sql atomically, but inside the
+window it only records what to commit; the first write after the window,
+'memento commit' or 'memento sync' commits them all in one commit that
+lists every write's message. History gets coarser (revert a window, not a
+single write); data on disk does not change.`,
 
 	"status": `memento status
 
@@ -141,7 +154,7 @@ func cmdHelp(args []string) {
 	if len(args) == 0 {
 		fmt.Println(usage())
 		fmt.Println("\nDetailed help: memento help <topic>   " +
-			"(topics: init, sync, status, ns, db, fs, context, json, exit-codes)")
+			"(topics: init, sync, commit, status, ns, db, fs, context, json, exit-codes)")
 		os.Exit(0)
 	}
 	topic := args[0]
@@ -152,7 +165,7 @@ func cmdHelp(args []string) {
 		fmt.Println(t)
 		os.Exit(0)
 	}
-	fmt.Fprintf(os.Stderr, "no help for %q — topics: init, sync, status, ns, db, fs, context, json, exit-codes\n", topic)
+	fmt.Fprintf(os.Stderr, "no help for %q — topics: init, sync, commit, status, ns, db, fs, context, json, exit-codes\n", topic)
 	os.Exit(2)
 }
 

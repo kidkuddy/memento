@@ -53,6 +53,7 @@ func nsCreate(args []string) {
 	store := ensureStore()
 	unlock := lockStore(store)
 	defer unlock()
+	flushPending(store) // writes batched by MEMENTO_COMMIT_EVERY go first: this command changes the tree
 
 	p := nsDir(store, name)
 	if _, err := os.Stat(filepath.Join(p, "scope.yaml")); err == nil {
@@ -126,6 +127,7 @@ func nsRename(args []string) {
 	store := ensureStore()
 	unlock := lockStore(store)
 	defer unlock()
+	flushPending(store) // writes batched by MEMENTO_COMMIT_EVERY go first: this command changes the tree
 	old, nu := args[0], args[1]
 	requireNS(store, old)
 	np := nsDir(store, nu)
@@ -166,6 +168,7 @@ func nsDelete(args []string) {
 	store := ensureStore()
 	unlock := lockStore(store)
 	defer unlock()
+	flushPending(store) // writes batched by MEMENTO_COMMIT_EVERY go first: this command changes the tree
 	requireNS(store, name)
 	if !force {
 		die("BAD_ARG", "ns delete is destructive — re-run with --force "+

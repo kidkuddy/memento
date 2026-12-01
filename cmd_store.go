@@ -133,6 +133,22 @@ func orNil(s string) any {
 	return s
 }
 
+// --- commit -----------------------------------------------------------------
+
+// cmdCommit commits the writes MEMENTO_COMMIT_EVERY deferred, now.
+func cmdCommit(args []string) {
+	if len(args) > 0 {
+		die("BAD_ARG", "commit takes no arguments")
+	}
+	store := ensureStore()
+	unlock := lockStore(store)
+	defer unlock()
+	n, _ := readPending(store)
+	committed := flushPending(store)
+	emit(map[string]any{"committed": committed, "paths": len(n)}, nil,
+		map[bool]string{true: "committed pending writes", false: "nothing pending"}[committed])
+}
+
 // --- sync -------------------------------------------------------------------
 
 func cmdSync(args []string) {
@@ -146,6 +162,7 @@ func cmdSync(args []string) {
 	// Recovery commit: uncommitted store changes can only be a crash between a
 	// write and its commit, or manual edits bypassing the CLI. Narrow staging
 	// means no later command would ever pick them up — sync does (TESTS.md F4).
+	flushPending(store) // writes batched by MEMENTO_COMMIT_EVERY, with their own messages
 	recovered := false
 	if dirty := strings.TrimSpace(git(store, "status", "--porcelain").Stdout); dirty != "" {
 		ns := recoveryScope(dirty)

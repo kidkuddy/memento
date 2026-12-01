@@ -187,7 +187,7 @@ func dbExec(args []string) {
 	if msg == "" {
 		msg = fmt.Sprintf("data(%s): exec", name)
 	}
-	dataCommit(store, msg, filepath.Join(name, "db.sql"))
+	dataCommitBatched(store, msg, filepath.Join(name, "db.sql"))
 	emit(map[string]any{"applied": true, "namespace": name}, nil, "ok")
 }
 
@@ -311,6 +311,7 @@ func migNew(args []string) {
 	store := ensureStore()
 	unlock := lockStore(store)
 	defer unlock()
+	flushPending(store) // writes batched by MEMENTO_COMMIT_EVERY go first: this command changes the tree
 	p := requireNS(store, name)
 	next := 1
 	for _, f := range migFiles(p) {
@@ -378,6 +379,7 @@ func migUp(args []string) {
 	store := ensureStore()
 	unlock := lockStore(store)
 	defer unlock()
+	flushPending(store) // writes batched by MEMENTO_COMMIT_EVERY go first: this command changes the tree
 	p := requireNS(store, name)
 
 	appliedCount := 0
